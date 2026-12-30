@@ -94,11 +94,11 @@ test('練習面：太1を1本つなぐと 4÷(1＋口1)＝2 で100点。手順�
   assert.equal(lessonFor(PRACTICE), null, '練習面にはお試し面の予想の問いを出さない');
 });
 
-test('新しいパーツの初出説明は6・7・13・19・25面に1つずつあり、挿絵がある', async () => {
+test('新しいパーツの初出説明は6・13・19・25・31・37・43面に1つずつあり、挿絵がある', async () => {
   const { PART_INTROS, partIntroFor } = await import('../src/content/tutorial.js');
   const { STAGES } = await import('../src/content/stages.js');
   const { existsSync } = await import('node:fs');
-  assert.deepEqual(Object.keys(PART_INTROS).map(id => STAGES.find(s => s.id === id).number), [6, 13, 19, 25]);
+  assert.deepEqual(Object.keys(PART_INTROS).map(id => STAGES.find(s => s.id === id).number), [6, 13, 19, 25, 31, 37, 43]);
   for (const intro of Object.values(PART_INTROS)) {
     assert.ok(existsSync(new URL(`../public/graphics/intro-${intro.part}.svg`, import.meta.url)));
     assert.ok(intro.title && intro.alt && intro.lines.length >= 2);
@@ -118,4 +118,23 @@ test('パーツの既読は保存され、チュートリアルのスキップ�
   assert.equal(again.partSeen('siphon'), false);
   assert.equal(again.data.skipped, true);
   assert.equal(again.data.done.T1, true);
+});
+
+test('予想のまちがいの選択肢は、正解より細かい端数にしない。どのつなぎ方でも3つそろう', async () => {
+  const { allConfigs } = await import('../src/logic/play.js');
+  let asked = 0;
+  for (const stage of STAGES.slice(0, 6)) {
+    const analysis = analyzeStage(stage);
+    for (const c of allConfigs(stage)) {
+      const ev = evaluate(stage, c, analysis);
+      for (const r of [0, .3, .6, .99]) {
+        const q = buildQuestion(stage, ev, () => r);
+        if (!q) continue;
+        asked++;
+        assert.equal(q.choices.length, 3);
+        for (const x of q.choices) assert.equal(q.answer.den % frac(x.value).den, 0n, `${stage.id} 正解${q.answer} に対して ${x.value}`);
+      }
+    }
+  }
+  assert.ok(asked > 100);
 });

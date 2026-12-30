@@ -1,4 +1,5 @@
 import { DRAIN_STEP_NAMES } from '../logic/play.js';
+import { exactDecimal } from '../logic/fraction.js';
 import { materialDefs, materialWater, drawGardenSoil, drawSocket, drawGardenPedestal, drawDrainPan, drawNozzleLip, drawGardenFeed } from './board-materials.js';
 import { createOutletLabelLayout } from './outlet-label-layout.js';
 import { outletAnnotations, quantityBadge, heightBadge, HEIGHT_BADGE, annotationRect } from './board-annotations.js';
@@ -232,9 +233,11 @@ export function outletLabelPositions(layout, stage) {
 
 function thicknessBadge(out, x, y, thin, { on = false, round = true, adjustable = false, id = '', outlet = null } = {}) {
   const radius = outlet ? 13 : 14;
+  // 噴水盤の出口の管は選べない。選べる管の白い札・青い縁と区別し、灰色の地に薄い縁で示す（2026-12-31 発案者了承）
+  const ink = on ? '#ffffff' : outlet ? '#4a5c6c' : '#173f70';
   out.push(`<g class="pipe-label${outlet ? ' elbow-size' : ''}" ${outlet ? `data-outlet="${esc(outlet.id)}" ` : ''}data-pipe-label="${esc(id)}" pointer-events="${id.startsWith('outlet-') ? 'none' : 'all'}" aria-label="配管${esc(id)} ${THICK_LABEL[thin]} 数字${thin}">`);
-  out.push(`<rect x="${x - radius}" y="${y - radius}" width="${radius * 2}" height="${radius * 2}" rx="${round ? radius : 5}" fill="${on ? '#1d56a0' : '#fffefa'}" stroke="#1d4f88" stroke-width="1.3" ${adjustable ? 'stroke-dasharray="2 1.5"' : ''}/>`);
-  out.push(`<text x="${x}" y="${y - 2.5}" text-anchor="middle" font-size="11" font-weight="700" fill="${on ? '#ffffff' : '#173f70'}">${THICK_LABEL[thin] ?? thin}</text><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="13" font-weight="700" fill="${on ? '#ffffff' : '#173f70'}">${thin}</text></g>`);
+  out.push(`<rect x="${x - radius}" y="${y - radius}" width="${radius * 2}" height="${radius * 2}" rx="${round ? radius : 5}" fill="${on ? '#1d56a0' : outlet ? '#e3e9ee' : '#fffefa'}" stroke="${outlet ? '#93a3b1' : '#1d4f88'}" stroke-width="${outlet ? 1 : 1.3}" ${adjustable ? 'stroke-dasharray="2 1.5"' : ''}/>`);
+  out.push(`<text x="${x}" y="${y - 2.5}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}">${THICK_LABEL[thin] ?? thin}</text><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="13" font-weight="700" fill="${ink}">${thin}</text></g>`);
 }
 
 // ---- 盤面のバッジ（デザイン表 ui-badges A を図形で再現。2026-11-01 発案者が雰囲気 A を選択） ----
@@ -639,7 +642,7 @@ export function renderBoard(svg, model) {
     if (stage.free) {
       // 自由作成は指定量がない。流して落ち着いたら届いた量を出す（編集中は「噴水盤」）
       const flow = settled ? evaluation?.result.outlets[o.id]?.flow : null;
-      quantityBadge(foreground, { ...notes.quantity, outletId: o.id, label: flow ? `毎秒${flow.toString()}` : '噴水盤' }, '', 'light', null, 0);
+      quantityBadge(foreground, { ...notes.quantity, outletId: o.id, label: flow ? `毎秒${exactDecimal(flow) ?? flow.toString()}` : '噴水盤' }, '', 'light', null, 0);
     } else quantityBadge(foreground, { ...notes.quantity, outletId: o.id }, target, model.startCue > .5 ? 'gold' : vt, vm, model.startCue);
     heightBadge(foreground, { ...notes.height, outletId: o.id, text: `高さ${o.height}` });
   }

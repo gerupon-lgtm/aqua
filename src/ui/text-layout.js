@@ -1,5 +1,5 @@
 // 数字と補足、ゲーム中の語を途中で切らない。画面・案内・解説で共用する表示処理。
-import { frac } from '../logic/fraction.js';
+import { frac, exactDecimal } from '../logic/fraction.js';
 
 const escapeText = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TERMS = [
@@ -31,8 +31,8 @@ export function phraseMarkup(text) {
 }
 
 export function amountMarkup(value, { perSecond = false } = {}) {
-  const f = frac(value), exact = f.toString();
-  return `<b class="amount-number"><span class="amount-exact">${perSecond ? '<small class="amount-unit">毎秒</small>' : ''}${exact}</span>${f.isInteger() ? '' : `<span class="amount-approx">（約${f.toNumber().toFixed(2)}）</span>`}</b>`;
+  const f = frac(value), decimal = exactDecimal(f), exact = decimal ?? f.toString();
+  return `<b class="amount-number"><span class="amount-exact">${perSecond ? '<small class="amount-unit">毎秒</small>' : ''}${exact}</span>${decimal !== null ? '' : `<span class="amount-approx">（約${f.toNumber().toFixed(2)}）</span>`}</b>`;
 }
 
 const VERDICTS = { exact: ['✓', 'ちょうど'], short: ['−', '足りない'], over: ['＋', '多い'] };

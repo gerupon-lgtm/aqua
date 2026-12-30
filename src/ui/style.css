@@ -671,7 +671,36 @@ th { color: var(--ink-soft); font-weight: 500; }
 }
 #board .current,.detail-board .current {stroke:#f4fdff;stroke-dasharray:1.5 12;stroke-linecap:round}
 #board .board-badge>rect:nth-child(2),.detail-board .board-badge>rect:nth-child(2){opacity:.5}
-#board .pipe-label>rect,.detail-board .pipe-label>rect{stroke:#416983}
+#board .pipe-label:not(.elbow-size)>rect,.detail-board .pipe-label:not(.elbow-size)>rect{stroke:#416983}
+
+/* 練習の結果は小さくまとめ、「なぞって」と案内するグラスを隠さない。解説・くわしい記録を開くと従来の大きさ（v0.27.0） */
+.result.compact { gap: 6px; }
+.result.compact .result-head { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 14px; }
+.result.compact .result-hero { display: block; width: auto; min-height: 0; }
+.result.compact .result-hero .score { font-size: 30px; }
+.result.compact .result-hero .result-ng-word { font-size: 22px; }
+.result.compact .guide-answer { padding: 6px 8px; }
+.result.compact .guide-answer .spirit { width: 72px; height: 100px; }
+.result.compact .guide-answer { grid-template-columns: 72px minmax(0,1fr); }
+
+/* とても低い縦画面では、妖精の絵と名前も省いてグラスの見える範囲を残す */
+@media (orientation: portrait) and (max-height: 600px) {
+  .result.compact .guide-answer { display: block; padding: 0; background: none; }
+  .result.compact .guide-answer .spirit, .result.compact .guide-answer .guide-caption, .result.compact .guide-copy::before { display: none; }
+  .result.compact .guide-copy { display: block; padding: 5px 8px; line-height: 1.4; font-size: 13px; }
+  .result.compact .result-head { gap: 8px; justify-content: flex-start; padding-left: 4px; }
+  .result.compact .result-head .badge { font-size: 18px; }
+  .result.compact .result-hero .score { font-size: 24px; }
+}
+
+/* 予想の窓は下の欄へ収め、盤面の管の数字を見ながら選べるようにする（v0.27.0） */
+.chooser.predict { gap: 7px; padding: 9px 12px 10px; }
+.chooser.predict .chooser-head h3 { font-size: 15px; }
+.chooser.predict .chooser-note { font-size: 13px; line-height: 1.5; }
+.chooser.predict .chooser-row { gap: 6px; flex-wrap: nowrap; }
+.chooser.predict [data-predict] { flex: 1 1 0; min-width: 0; padding: 0 4px; height: 44px; font-size: 14px; }
+.chooser.predict .chooser-actions { border-top: 0; padding-top: 0; }
+.chooser.predict .chooser-actions .chip { height: 36px; padding: 0 14px; font-size: 13px; }
 
 /* 連続プレイの終わり：GAME OVER／ALL CLEAR と、クリアした面数・記録の更新（2026-11-03 発案者） */
 .cont-summary { display: grid; justify-items: center; gap: 4px; margin: 2px 0 6px; text-align: center; }

@@ -29,7 +29,7 @@ test('NG（足りない）：高さの違う2つのグラスがずれると「�
   assert.equal(e.summary, '左の噴水盤・右の噴水盤は、水が足りません。');
   assert.ok(e.advice.includes('流れにくさを減らすと増えます（太く・近く・並べる）。'));
   assert.ok(e.advice.includes('目盛りからずれたグラスがあり、和音が濁りました。'));
-  assert.ok(e.balances.some(b => b.startsWith('グラスA：入る 24/5')));
+  assert.ok(e.balances.some(b => b.startsWith('グラスA：入る 4.8')));
 });
 
 test('未到達もまとめ、過不足が混在する場合は器との対応を残す', () => {

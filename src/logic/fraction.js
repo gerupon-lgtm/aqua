@@ -69,6 +69,14 @@ export class Fraction {
   toJSON() { return this.toString(); }
 }
 
+// 小数3けた以内で割り切れる数は、その小数（5/2 → 2.5）。割り切れない数は null
+export function exactDecimal(f) {
+  for (let digits = 0, scale = 1n; digits <= 3; digits++, scale *= 10n) {
+    if (scale % f.den === 0n) return digits ? f.toNumber().toFixed(digits) : f.num.toString();
+  }
+  return null;
+}
+
 export const frac = value => Fraction.of(value);
 export const ZERO = new Fraction(0n);
 export const ONE = new Fraction(1n);

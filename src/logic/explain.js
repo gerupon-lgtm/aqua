@@ -1,11 +1,12 @@
 // 結果の解説：なぜこうなったか、どこを見直すか、100点へどう近づくか。短い文で示す。
 // 答えのつなぎ方そのものは書かず、計算の理由と見直す観点を示す。法則の名前は出さない（要件3.1）。
-import { Fraction, frac, ZERO } from './fraction.js';
+import { Fraction, frac, ZERO, exactDecimal } from './fraction.js';
 import { onScale, DEFAULT_SCALE } from './pitch.js';
 import { normalizeConfig, thinnessOf } from './play.js';
 
+// 割り切れる数は小数（2.5）、割り切れない数だけ分数と「約」（8/3（約2.67））で示す
 export function formatAmount(f) {
-  return f.isInteger() ? f.toString() : `${f.toString()}（約${f.toNumber().toFixed(2)}）`;
+  return exactDecimal(f) ?? `${f.toString()}（約${f.toNumber().toFixed(2)}）`;
 }
 
 // 鳴っている音の高さの種類。2つ以上のときだけ「和音」と呼ぶ（同じ高さの重なりや単音は和音と言わない）

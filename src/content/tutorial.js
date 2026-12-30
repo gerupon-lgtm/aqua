@@ -30,8 +30,9 @@ export function buildQuestion(stage, ev, random = Math.random) {
   if (!outlet || outlet.flow.sign() <= 0) return null;
   const label = stage.outlets.find(o => o.id === outlet.id).label;
   const answer = outlet.flow;
-  const pool = [answer.div(frac(2)), answer.mul(frac(2)), answer.add(frac(1)), answer.sub(frac(1)), answer.mul(frac('3/2')), answer.mul(frac('2/3'))]
-    .filter((c, i, all) => c.sign() > 0 && !c.eq(answer) && all.findIndex(x => x.eq(c)) === i);
+  // まちがいの選択肢は、正解より細かい端数にしない（正解が整数なら整数だけ）。半端な数で難しく見せないため
+  const pool = [answer.div(frac(2)), answer.mul(frac(2)), answer.add(frac(1)), answer.sub(frac(1)), answer.add(frac(2)), answer.mul(frac('3/2')), answer.mul(frac('2/3'))]
+    .filter((c, i, all) => c.sign() > 0 && !c.eq(answer) && answer.den % c.den === 0n && all.findIndex(x => x.eq(c)) === i);
   const wrong = [];
   while (wrong.length < 2 && pool.length) wrong.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   const choices = [answer, ...wrong].sort((a, b) => a.cmp(b));
@@ -116,6 +117,12 @@ export const PART_INTROS = {
   T19: { part: 'height', title: '噴水盤の高さに注目しよう', alt: '出口と水位の差に応じて、水が流れる様子',
     lines: ['噴水盤の「高さ」は、|吹き出し口の高さです。', 'グラスの水位と口の高さの差を、|出口の管の数字で割った量が|流れます。|口より低い水位では流れません。'] },
   T25: { part: 'siphon', title: '桶で、壁の向こうへ流そう', alt: '桶で壁を越える管の空気を水に置き換え、流れるようにする様子',
-    lines: ['壁を越える配管は、|中に空気がたまっていて|そのままでは流れません。', 'つないだあと、|もう一度タップして|桶で呼び水をすると、|壁を越えて流れます。|桶の数には限りがあります。'] }
+    lines: ['壁を越える配管は、|中に空気がたまっていて|そのままでは流れません。', 'つないだあと、|もう一度タップして|桶で呼び水をすると、|壁を越えて流れます。|桶の数には限りがあります。'] },
+  T31: { part: 'pump', title: 'ポンプで、呼び水をしよう', alt: 'グラスの水面が入口より低いと汲めず、入口まで上がるとポンプで壁を越えて流れる様子',
+    lines: ['グラスAのポンプで、|壁を越える管に|呼び水ができます。|何度使っても|桶は減りません。', '汲めるのは、|グラスAの水位が|入口の高さ以上のときだけです。'] },
+  T37: { part: 'drain', title: '排水口で、水位を下げよう', alt: '排水口を開けると水が地面へ抜け、つながったグラスの水面も下がる様子',
+    lines: ['グラスの排水口は、|札をタップすると|「閉・半分・全開」を|選べます。', '開けると水が地面へ抜け、|つながったほかのグラスの|水位も変わります。|捨てる水が少ないほど|高得点です。'] },
+  T43: { part: 'sources', title: '二つの給水塔を見比べよう', alt: '高い給水塔の水がグラスを通り、低い給水塔へ流れ込む様子',
+    lines: ['給水塔が|左右に二つあります。|それぞれの水位は、|流している間も変わりません。', '水は高い方から低い方へ。|低い給水塔へ|水が流れ込むこともあります。'] }
 };
 export const partIntroFor = stage => PART_INTROS[stage?.id] ?? null;

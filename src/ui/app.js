@@ -19,7 +19,7 @@ import { createUpdateManager } from './update-manager.js';
 import { freeStage, freeConfig, evaluateFree, addTower, removeTower, pipesOf, setOutlet, setSpringHeight, addPipe, updatePipe, removePipeFrom, setPrimed, minCrest, maxCrest, SPRING_HEIGHTS, SIPHON_INLET, goalResult } from '../logic/free.js';
 import { FREE_SAMPLES } from '../content/free-samples.js';
 
-const APP_VERSION = '0.26.3';
+const APP_VERSION = '0.27.0';
 // v3：結果の間合いをグラスの和音の減衰に合わせて置き直した（2026-11-01）。初期値を新しい値にそろえるため、それまでの調整は引き継がない
 const TIMING_KEY = 'aqua-notes.prototype-timing.v3';
 // 結果の間合い（試作の仮の値）。秒数はグラスハープの余韻に合わせて試作で決める（要件NF-002・Q-04）。
@@ -932,31 +932,33 @@ function renderPanel() {
       ${retryButton}
       ${nextButton}
     </div>`;
+  // 練習は「グラスをなぞって」と案内するので、解説・くわしい記録を開くまでは小さくまとめてグラスを見せる
+  const compact = isPractice() && !state.explain && !state.details;
   state.resultHtml = `
-    <div class="result ${ev.outcome}">
+    <div class="result ${ev.outcome}${compact ? ' compact' : ''}">
       <div class="result-head">
         <span class="badge" role="status">${finished ? (act === 'gameover' ? 'GAME OVER' : 'ALL CLEAR') : `結果${ev.outcome === 'ng' ? '' : `<small>${ev.outcome === 'perfect' ? 'PERFECT' : head}</small>`}`}</span>
         <button type="button" class="close" id="result-close" aria-label="結果を閉じる">×</button>
         ${finished ? '' : `<div class="result-hero">
-          ${ev.outcome === 'perfect' ? '<svg class="laurels" viewBox="0 0 200 76" aria-hidden="true"><defs><g id="laurel"><path d="M48 68 Q17 50 29 12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M29 15 Q15 3 25 0 Q34 2 29 15 M26 28 Q8 20 13 12 Q24 11 26 28 M28 41 Q8 39 10 28 Q23 26 28 41 M35 54 Q13 58 12 46 Q24 39 35 54 M48 66 Q24 74 23 62 Q35 53 48 66 M29 18 Q46 6 42 21 Q37 29 29 30 M28 33 Q46 22 44 35 Q40 43 31 44 M34 48 Q51 38 50 51 Q46 59 40 59" fill="currentColor"/></g></defs><use href="#laurel"/><use href="#laurel" transform="translate(200 0) scale(-1 1)"/></svg>' : ''}
+          ${ev.outcome === 'perfect' && !compact ? '<svg class="laurels" viewBox="0 0 200 76" aria-hidden="true"><defs><g id="laurel"><path d="M48 68 Q17 50 29 12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M29 15 Q15 3 25 0 Q34 2 29 15 M26 28 Q8 20 13 12 Q24 11 26 28 M28 41 Q8 39 10 28 Q23 26 28 41 M35 54 Q13 58 12 46 Q24 39 35 54 M48 66 Q24 74 23 62 Q35 53 48 66 M29 18 Q46 6 42 21 Q37 29 29 30 M28 33 Q46 22 44 35 Q40 43 31 44 M34 48 Q51 38 50 51 Q46 59 40 59" fill="currentColor"/></g></defs><use href="#laurel"/><use href="#laurel" transform="translate(200 0) scale(-1 1)"/></svg>' : ''}
           <span class="score">${hero}</span>
         </div>`}
-        ${state.newBest ? '<span class="newbest"><svg viewBox="0 0 20 15" width="16" height="12" aria-hidden="true"><path d="M2 12 L1 3 6 6 10 0 14 6 19 3 18 12 Z M2 14 H18" fill="currentColor"/></svg> 最高点</span>' : ''}
-        <span class="used">${textMarkup(usedText)}</span>
+        ${state.newBest && !compact ? '<span class="newbest"><svg viewBox="0 0 20 15" width="16" height="12" aria-hidden="true"><path d="M2 12 L1 3 6 6 10 0 14 6 19 3 18 12 Z M2 14 H18" fill="currentColor"/></svg> 最高点</span>' : ''}
+        ${compact ? '' : `<span class="used">${textMarkup(usedText)}</span>`}
       </div>
       ${isPractice() ? `<p class="guide-answer">${guideMessage(practiceResultText(ev.outcome), { title: ev.outcome === 'ng' ? 'つなぎ方で、水の量が変わるよ' : '水が届いた！ 次は音を聴こう', cheer: ev.outcome !== 'ng' })}</p>` : ''}
       ${state.prediction ? `<p class="guide-answer">${guideMessage(answerLine(state.prediction.question, state.prediction.picked), { title: ev.outcome === 'ng' ? 'もう一度、試してみよう' : '水が届いたね！', cheer: ev.outcome !== 'ng' })}</p>` : ''}
       ${contSummary}
       ${modeLine ? `<p class="mode-line">${modeLine}</p>` : ''}
       ${state.saveMessage ? `<p class="warn">${textMarkup(state.saveMessage)}</p>` : ''}
-      <div class="result-metrics"><ul class="outlets">${outlets}</ul><div class="minimum"><span>満点の本数</span><b>${state.analysis.perfectCount}<small>本</small></b>${st.theme === 'buckets' ? `<span>桶 ${state.analysis.perfectBuckets}</span>` : ''}${st.theme === 'drain' ? `<span>捨てる水 毎秒${fmt(state.analysis.perfectDrained)}</span>` : ''}</div></div>
+      ${compact ? '' : `<div class="result-metrics"><ul class="outlets">${outlets}</ul><div class="minimum"><span>満点の本数</span><b>${state.analysis.perfectCount}<small>本</small></b>${st.theme === 'buckets' ? `<span>桶 ${state.analysis.perfectBuckets}</span>` : ''}${st.theme === 'drain' ? `<span>捨てる水 毎秒${fmt(state.analysis.perfectDrained)}</span>` : ''}</div></div>
       <p class="swipe-note">${textMarkup(`グラスを${swipeVerb}と、そのグラスの音を聞き直せます。`)}</p>
       ${explainHtml}
       <details id="detail" ${state.details ? 'open' : ''}><summary>くわしい記録${gated ? '（水門を閉じたとき）' : ''}</summary>
         <div class="table-wrap"><table><thead><tr><th>グラス</th><th>水位</th><th>目盛り</th><th>毎秒の出入り</th></tr></thead><tbody>${towerRows}</tbody></table></div>
         <div class="table-wrap"><table><thead><tr><th>配管</th><th>毎秒の量</th><th>水位の差</th><th>管の数字</th></tr></thead><tbody>${pipeRows}</tbody></table></div>
         <div class="actions"><button type="button" class="ghost" id="export-record">記録をファイルに書き出す</button></div>
-      </details>
+      </details>`}
       <div class="result-actions">
         <button type="button" class="ghost" id="explain" aria-expanded="${state.explain}">解説</button>
         ${retryButton}
@@ -1050,8 +1052,8 @@ function closeResult() {
 // 画面の上と下のうち、選んだ管と重なりが少ない側に置く
 function questionHtml() {
   const q = state.asking;
-  return `<div class="chooser">
-    <div class="chooser-head"><h3><span class="spirit" role="img" aria-label="水の妖精"></span>予想してから流そう</h3></div>
+  return `<div class="chooser predict">
+    <div class="chooser-head"><h3>予想してから流そう</h3></div>
     <p class="chooser-note">${textMarkup(q.text)}<br>${textMarkup('まだ分からなくても大丈夫。選んで、確かめよう！')}</p>
     <div class="chooser-row">${q.choices.map(c => `<button type="button" class="chip" data-predict="${c.value}">毎秒${textMarkup(c.text)} 届く</button>`).join('')}</div>
     <div class="chooser-row chooser-actions"><button type="button" class="chip" data-skip="1">案内をスキップ</button><button type="button" class="chip" data-close="1">やめる</button></div>
@@ -1073,6 +1075,12 @@ function renderToast() {
   const overlap = top => pipe ? Math.max(0, Math.min(top + rect.height, pipe.bottom) - Math.max(top, pipe.top)) : 0;
   toast.style.top = `${overlap(bottom) <= overlap(gap) ? bottom : gap}px`;
   toast.style.left = `${Math.max(gap, (innerWidth - rect.width) / 2)}px`;
+  // 予想の窓は下の欄に重ね、盤面の高さと管の数字を隠さない（PCは右の列に出る）
+  if (asking) {
+    const panel = $('panel').getBoundingClientRect();
+    toast.style.top = `${Math.max(gap, Math.min(bottom, panel.bottom - rect.height))}px`;
+    toast.style.left = `${Math.max(gap, panel.right - rect.width)}px`;
+  }
 }
 
 let toastFresh = false; // トーストが開いてから、まだ新しく押されていない
