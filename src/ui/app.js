@@ -18,8 +18,11 @@ import { resultCardDelay, STAGE_CUE_MS, STAGE_CUE_WAIT_MS, stageCueOpacity, play
 import { createUpdateManager } from './update-manager.js';
 import { freeStage, freeConfig, evaluateFree, addTower, removeTower, pipesOf, setOutlet, setSpringHeight, addPipe, updatePipe, removePipeFrom, setPrimed, minCrest, maxCrest, SPRING_HEIGHTS, SIPHON_INLET, goalResult } from '../logic/free.js';
 import { FREE_SAMPLES } from '../content/free-samples.js';
+import { DRAW_SOUNDS } from '../content/sounds.js';
+import { SoundBook, soundCatalogue, soundsOfStates, levelsOfSound } from '../logic/sounds.js';
+import { notebookView, notebookPageOf } from './notebook.js';
 
-const APP_VERSION = '0.27.0';
+const APP_VERSION = '0.28.0';
 // v3：結果の間合いをグラスの和音の減衰に合わせて置き直した（2026-11-01）。初期値を新しい値にそろえるため、それまでの調整は引き継がない
 const TIMING_KEY = 'aqua-notes.prototype-timing.v3';
 // 結果の間合い（試作の仮の値）。秒数はグラスハープの余韻に合わせて試作で決める（要件NF-002・Q-04）。
@@ -44,6 +47,9 @@ const CONTINUOUS_STAGES = STAGES.filter(s => s.number <= 30).length;
 const $ = id => document.getElementById(id);
 const audio = new GlassAudio();
 const scoreBook = new ScoreBook((() => { try { return window.localStorage; } catch { return null; } })());
+const soundBook = new SoundBook((() => { try { return window.localStorage; } catch { return null; } })());
+const SOUND_LIST = soundCatalogue(DRAW_SOUNDS);
+soundBook.adopt(scoreBook.scores, DRAW_SOUNDS); // 以前の100点の響きも集めた扱いにする（F-027）
 const tutorial = new TutorialBook((() => { try { return window.localStorage; } catch { return null; } })());
 const modeBook = new ModeBook((() => { try { return window.localStorage; } catch { return null; } })());
 // 今の面で精霊の案内を出しているか（チュートリアル、選択プレイで初めての面、または「ふりかえり」で開き直したとき）。
@@ -96,6 +102,7 @@ const state = {
   stageCueUntil: 0,
   mode: 'select', // tutorial・continuous・select
   continuous: null, // 連続プレイの進み具合（ContinuousRun）
+  newSounds: [], // この回で新しく集まった響き（F-027）
   contAction: null, // 連続プレイで、結果のあとにすること（next・retry・gameover・complete）
   contStart: null, // 連続プレイを始めたときのレベルの記録（記録更新の判定に使う）
   contRecord: null, // 終わったときの記録の更新（continuousRecordChange）
@@ -487,9 +494,16 @@ function showResult() {
   const ev = state.evaluation;
   state.saveMessage = '';
   state.newBest = false;
+  state.newSounds = [];
+  // 100点の回の響きを水のノートへ（F-027）。どの遊び方でも集まる
+  if (ev.outcome === 'perfect') {
+    const r = soundBook.add(soundsOfStates(ev.states));
+    state.newSounds = r.added;
+    if (!r.saved) state.saveMessage = '新しい響きを、この端末に保存できませんでした。開いている間だけ残ります。';
+  }
   if (ev.outcome !== 'ng') {
     const r = scoreBook.offer(scoreKey(stage(), stage().draw?.number ?? 1), ev.score);
-    state.saveMessage = r.message;
+    state.saveMessage = r.message || state.saveMessage;
     state.newBest = r.improved;
   }
   state.resultClosed = false;
@@ -949,6 +963,7 @@ function renderPanel() {
       ${isPractice() ? `<p class="guide-answer">${guideMessage(practiceResultText(ev.outcome), { title: ev.outcome === 'ng' ? 'つなぎ方で、水の量が変わるよ' : '水が届いた！ 次は音を聴こう', cheer: ev.outcome !== 'ng' })}</p>` : ''}
       ${state.prediction ? `<p class="guide-answer">${guideMessage(answerLine(state.prediction.question, state.prediction.picked), { title: ev.outcome === 'ng' ? 'もう一度、試してみよう' : '水が届いたね！', cheer: ev.outcome !== 'ng' })}</p>` : ''}
       ${contSummary}
+      ${state.newSounds.length ? `<button type="button" class="sound-new" id="open-notebook">新しい響き <b>${SOUND_LIST.filter(s => soundBook.has(s.key)).length}／${SOUND_LIST.length}</b><span>水のノートを見る</span></button>` : ''}
       ${modeLine ? `<p class="mode-line">${modeLine}</p>` : ''}
       ${state.saveMessage ? `<p class="warn">${textMarkup(state.saveMessage)}</p>` : ''}
       ${compact ? '' : `<div class="result-metrics"><ul class="outlets">${outlets}</ul><div class="minimum"><span>満点の本数</span><b>${state.analysis.perfectCount}<small>本</small></b>${st.theme === 'buckets' ? `<span>桶 ${state.analysis.perfectBuckets}</span>` : ''}${st.theme === 'drain' ? `<span>捨てる水 毎秒${fmt(state.analysis.perfectDrained)}</span>` : ''}</div></div>
@@ -1308,6 +1323,7 @@ function bind() {
     const btn = e.target.closest('button');
     if (!btn) return;
     if (btn.id === 'export-record') exportRecord();
+    else if (btn.id === 'open-notebook') openNotebook(notebookPageOf(SOUND_LIST, state.newSounds[0]), state.newSounds);
     else if (btn.id === 'result-close') closeResult();
     else if (btn.id === 'stop') { stopRun(); renderAll(); }
     else if (btn.id === 'next') goNext();
@@ -1322,12 +1338,12 @@ function bind() {
   });
   // 結果のトースト以外に触れると閉じる（前作と同じ）。触れた操作そのもの（グラスのなぞり・ボタン）はそのまま行う
   document.addEventListener('pointerdown', e => {
-    if (e.target.closest('#result-toast, #show-result')) return;
+    if (e.target.closest('#result-toast, #show-result, #sheet')) return; // 結果から開いた水のノートを閉じたら、結果へ戻る
     closeResult();
   }, true);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (state.partIntro && !$('sheet').hidden) closeSheet();
+    if (!$('sheet').hidden && (state.partIntro || $('sheet').querySelector('.notebook'))) closeSheet();
     else closeResult();
   });
   reducedMotionQuery.addEventListener('change', () => {
@@ -1529,6 +1545,25 @@ function openRecords() {
     <div class="table-wrap"><table><thead><tr><th>面</th><th>名前</th><th>最高点</th><th>最少試行</th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
+// 水のノート（F-027）：集めた響きの一覧。タイトルと、新しい響きが集まった結果から開く
+let notebookFresh = [];
+function openNotebook(page = 0, fresh = []) {
+  notebookFresh = fresh;
+  const view = notebookView(SOUND_LIST, soundBook, page, fresh);
+  openSheet('水のノート', view.html);
+  $('sheet').querySelector('.sheet-card').classList.add('notebook');
+}
+let noteTimer = 0;
+function playNote(cell) {
+  audio.unlock();
+  audio.stopAll();
+  audio.chord(levelsOfSound(cell.dataset.note).map(l => frequencyForLevel(l, DEFAULT_SCALE)), { length: 2 });
+  clearTimeout(noteTimer);
+  $('sheet').querySelectorAll('.note-cell.playing').forEach(c => c.classList.remove('playing'));
+  cell.classList.add('playing');
+  noteTimer = setTimeout(() => cell.classList.remove('playing'), 1400);
+}
+
 function openLevels() {
   const items = LEVELS.map(l => {
     const best = modeBook.bestContinuous(l.id);
@@ -1602,12 +1637,15 @@ function bindScreens() {
     else if (k === 'free') startFree();
     else if (k === 'parts') openHelp('parts');
     else if (k === 'howto') openHelp('howto');
+    else if (k === 'notebook') openNotebook();
     else if (k === 'resume') { closeTitle(); openPartIntro(); }
   });
   $('sheet').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) { if (e.target === $('sheet')) closeSheet(); return; }
     if (b.dataset.level) { closeSheet(); startMode('continuous', { level: b.dataset.level }); return; }
+    if (b.dataset.note) { playNote(b); return; }
+    if (b.dataset.notePage !== undefined) { openNotebook(Number(b.dataset.notePage), notebookFresh); return; }
     if (b.dataset.listPage !== undefined) { openStageList(Number(b.dataset.listPage)); return; }
     if (b.dataset.helpPage !== undefined) { openHelp(b.dataset.helpKind, Number(b.dataset.helpPage), b.dataset.helpReturn); return; }
     if (b.dataset.helpTopic) { openHelpTopic(b.dataset.helpKind, b.dataset.helpTopic); return; }

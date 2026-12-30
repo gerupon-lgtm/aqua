@@ -380,6 +380,7 @@ th { color: var(--ink-soft); font-weight: 500; }
 .title-buttons .pair button { height: 48px; }
 .title-buttons button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
 .title-buttons button:disabled { opacity: 1; background: #e7eef6; color: #52677f; cursor: default; }
+.title-buttons .pair.last button { height: 44px; } /* 最下段は「プレイ画面へ」の従来の高さ */
 .title-buttons .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .title-buttons [data-title="resume"] { background: #fff; }
 .title-buttons [data-title="resume"]:disabled { background: #e7eef6; }
@@ -683,8 +684,8 @@ th { color: var(--ink-soft); font-weight: 500; }
 .result.compact .guide-answer .spirit { width: 72px; height: 100px; }
 .result.compact .guide-answer { grid-template-columns: 72px minmax(0,1fr); }
 
-/* とても低い縦画面では、妖精の絵と名前も省いてグラスの見える範囲を残す */
-@media (orientation: portrait) and (max-height: 600px) {
+/* 低い画面では、妖精の絵と名前も省き、グラスと「新しい響き」の見える範囲を残す */
+@media (orientation: portrait) and (max-height: 680px), (max-height: 500px) {
   .result.compact .guide-answer { display: block; padding: 0; background: none; }
   .result.compact .guide-answer .spirit, .result.compact .guide-answer .guide-caption, .result.compact .guide-copy::before { display: none; }
   .result.compact .guide-copy { display: block; padding: 5px 8px; line-height: 1.4; font-size: 13px; }
@@ -721,3 +722,34 @@ th { color: var(--ink-soft); font-weight: 500; }
 /* 自由作成（T-07）：管の窓の「− 山の高さ ＋」は1行にまとめる */
 .crest-stepper { display: inline-flex; align-items: center; gap: 6px; }
 .crest-stepper .chip-value { font-weight: 700; padding: 0 2px; }
+
+/* 水のノート（F-027）：結果の「新しい響き」と、集めた響きの一覧 */
+.sound-new { justify-self: center; display: inline-flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 6px 14px; border: 1px solid #7fa9cc; border-radius: 18px; background: #eaf3fb; color: var(--blue-deep); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sound-new b { font-variant-numeric: tabular-nums; }
+.sound-new span { font-weight: 500; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.sheet-card.notebook { max-width: 560px; max-height: calc(100dvh - 12px); }
+.note-count { margin: 2px 0 4px; color: var(--ink-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.note-count b { color: var(--blue-deep); font-size: 24px; }
+.note-count span { margin-left: 10px; font-size: 13px; }
+.note-lead { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+.note-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.note-cell { position: relative; box-sizing: border-box; min-width: 0; height: 88px; padding: 6px 2px 4px; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; border: 1px solid #9fb6cc; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
+button.note-cell { cursor: pointer; box-shadow: 0 1px 3px rgba(23, 49, 76, .12); }
+.note-cell svg { width: 100%; height: 100%; min-height: 0; }
+.note-cell small { font-size: 11px; line-height: 1.4; color: var(--ink-soft); white-space: nowrap; }
+.note-cell.empty { border-style: dashed; background: #f1f5f9; }
+.note-unknown { font-size: 22px; font-weight: 700; color: #5f7488; }
+.note-cell.playing { border-color: var(--blue); background: #eaf3fb; box-shadow: 0 0 0 2px var(--blue); }
+.note-cell.fresh { border-color: #956e21; }
+.note-new { position: absolute; top: -6px; left: 6px; padding: 0 6px; border-radius: 8px; background: #f4e4b8; color: #6b4a14; font-size: 10px; line-height: 16px; }
+.note-pager { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 12px; }
+.note-pager button { min-height: 44px; min-width: 72px; }
+.note-pager span { color: var(--ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .note-grid { gap: 6px; }
+  .note-cell small { font-size: 10px; }
+}
+@media (max-height: 620px) {
+  .note-cell { height: 72px; }
+  .note-lead { margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
+}

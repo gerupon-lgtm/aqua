@@ -1,6 +1,6 @@
 {
   "name": "aqua-notes",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "build:artifact": "node scripts/build-artifact.js",
     "icons": "node scripts/create-icons.js",
     "generate:challenges": "node scripts/generate-challenges.js",
+    "generate:sounds": "node scripts/generate-sounds.js",
     "check:challenges": "node scripts/generate-challenges.js --check"
   }
 }
